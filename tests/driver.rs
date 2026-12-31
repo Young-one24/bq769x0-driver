@@ -1,7 +1,9 @@
+#![cfg(feature = "blocking")]
+
 mod common;
 
 use bq769x0_driver::*;
-use common::{Afe, Bus, NACK, block_on};
+use common::{Afe, Bus, NACK};
 
 const SHUNT: MicroOhms = MicroOhms::new(5_000).unwrap();
 
@@ -370,59 +372,4 @@ fn ship_mode_turns_the_fets_off_and_requires_init() {
     // Waking up resets the registers.
     *bus.afe() = Afe::new(BQ7693003);
     assert_eq!(bq.init(&CONFIG).unwrap().start, Start::Cold);
-}
-
-#[test]
-fn blocking_and_async_drivers_do_the_same() {
-    let cells = CellMap::standard(15).unwrap();
-    let prepare = || {
-        let bus = Bus::new(BQ7694003);
-        bus.afe().trip(0x88);
-        bus.afe().set_word(0x0C, 9000);
-        bus.afe().set_word(0x32, 500);
-        bus
-    };
-
-    let blocking = prepare();
-    let mut bq = Bq769x0::new(blocking.clone(), BQ7694003, cells, SHUNT);
-    let blocking_results = (
-        bq.init(&CONFIG),
-        bq.clear_faults(FaultFlags::UNDERVOLTAGE),
-        bq.set_fets(Fets::ON),
-        bq.read_cell_voltages(),
-        bq.read_pack_voltage(),
-        bq.read_current(),
-        bq.clear_current_ready(),
-        bq.read_temperature(Ts3),
-        bq.set_balancing(&[2, 4]),
-        (bq.verify_config(), bq.read_status(), bq.read_fets()),
-        bq.enter_ship_mode(),
-    );
-
-    let asynchronous = prepare();
-    let mut bq = Bq769x0Async::new(asynchronous.clone(), BQ7694003, cells, SHUNT);
-    let async_results = block_on(async {
-        (
-            bq.init(&CONFIG).await,
-            bq.clear_faults(FaultFlags::UNDERVOLTAGE).await,
-            bq.set_fets(Fets::ON).await,
-            bq.read_cell_voltages().await,
-            bq.read_pack_voltage().await,
-            bq.read_current().await,
-            bq.clear_current_ready().await,
-            bq.read_temperature(Ts3).await,
-            bq.set_balancing(&[2, 4]).await,
-            (
-                bq.verify_config().await,
-                bq.read_status().await,
-                bq.read_fets().await,
-            ),
-            bq.enter_ship_mode().await,
-        )
-    });
-
-    assert!(blocking_results.0.is_ok() && blocking_results.10.is_ok());
-    assert_eq!(blocking_results, async_results);
-    assert_eq!(blocking.afe().writes, asynchronous.afe().writes);
-    assert_eq!(blocking.afe().transactions, asynchronous.afe().transactions);
 }

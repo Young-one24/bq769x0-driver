@@ -16,23 +16,41 @@ pub trait Model: sealed::Sealed + Debug + Copy + 'static {
     const MIN_CELLS: usize;
 }
 
-macro_rules! model {
-    ($name:ident, $inputs:literal, $min:literal, $doc:literal) => {
-        #[doc = $doc]
-        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-        pub struct $name;
-        impl sealed::Sealed for $name {}
-        impl Model for $name {
-            const CELL_INPUTS: usize = $inputs;
-            const MIN_CELLS: usize = $min;
-        }
-    };
+/// BQ76920, for 3 to 5 cells.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct Bq76920;
+
+impl sealed::Sealed for Bq76920 {}
+
+impl Model for Bq76920 {
+    const CELL_INPUTS: usize = 5;
+    const MIN_CELLS: usize = 3;
 }
 
-model!(Bq76920, 5, 3, "BQ76920, for 3 to 5 cells.");
-model!(Bq76930, 10, 6, "BQ76930, for 6 to 10 cells.");
-model!(Bq76940, 15, 9, "BQ76940, for 9 to 15 cells.");
+/// BQ76930, for 6 to 10 cells.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct Bq76930;
+
+impl sealed::Sealed for Bq76930 {}
+
+impl Model for Bq76930 {
+    const CELL_INPUTS: usize = 10;
+    const MIN_CELLS: usize = 6;
+}
+
+/// BQ76940, for 9 to 15 cells.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct Bq76940;
+
+impl sealed::Sealed for Bq76940 {}
+
+impl Model for Bq76940 {
+    const CELL_INPUTS: usize = 15;
+    const MIN_CELLS: usize = 9;
+}
 
 /// An orderable part number, which fixes the model, the I2C address and whether
 /// the device uses CRCs.
@@ -68,29 +86,37 @@ impl<M: Model> PartNumber<M> {
     }
 }
 
-macro_rules! part_numbers {
-    ($($name:ident: $model:ident, $address:literal, $crc:literal;)*) => {$(
-        #[doc = concat!(stringify!($name), ": address ", stringify!($address), ", CRC ", stringify!($crc), ".")]
-        pub const $name: PartNumber<$model> = PartNumber::new($address, $crc);
-    )*};
-}
+// The part numbers in SLUSBK2I section 5, Device Comparison Table.
 
-// SLUSBK2I section 5, Device Comparison Table.
-part_numbers! {
-    BQ7692000: Bq76920, 0x08, false;
-    BQ7692001: Bq76920, 0x08, true;
-    BQ7692002: Bq76920, 0x08, false;
-    BQ7692003: Bq76920, 0x08, true;
-    BQ7692006: Bq76920, 0x18, false;
-    BQ7693000: Bq76930, 0x08, false;
-    BQ7693001: Bq76930, 0x08, true;
-    BQ7693002: Bq76930, 0x08, false;
-    BQ7693003: Bq76930, 0x08, true;
-    BQ7693006: Bq76930, 0x18, false;
-    BQ7693007: Bq76930, 0x18, true;
-    BQ7694000: Bq76940, 0x08, false;
-    BQ7694001: Bq76940, 0x08, true;
-    BQ7694002: Bq76940, 0x08, false;
-    BQ7694003: Bq76940, 0x08, true;
-    BQ7694006: Bq76940, 0x18, false;
-}
+/// Address 0x08, without CRC.
+pub const BQ7692000: PartNumber<Bq76920> = PartNumber::new(0x08, false);
+/// Address 0x08, with CRC.
+pub const BQ7692001: PartNumber<Bq76920> = PartNumber::new(0x08, true);
+/// Address 0x08, without CRC.
+pub const BQ7692002: PartNumber<Bq76920> = PartNumber::new(0x08, false);
+/// Address 0x08, with CRC.
+pub const BQ7692003: PartNumber<Bq76920> = PartNumber::new(0x08, true);
+/// Address 0x18, without CRC.
+pub const BQ7692006: PartNumber<Bq76920> = PartNumber::new(0x18, false);
+/// Address 0x08, without CRC.
+pub const BQ7693000: PartNumber<Bq76930> = PartNumber::new(0x08, false);
+/// Address 0x08, with CRC.
+pub const BQ7693001: PartNumber<Bq76930> = PartNumber::new(0x08, true);
+/// Address 0x08, without CRC.
+pub const BQ7693002: PartNumber<Bq76930> = PartNumber::new(0x08, false);
+/// Address 0x08, with CRC.
+pub const BQ7693003: PartNumber<Bq76930> = PartNumber::new(0x08, true);
+/// Address 0x18, without CRC.
+pub const BQ7693006: PartNumber<Bq76930> = PartNumber::new(0x18, false);
+/// Address 0x18, with CRC.
+pub const BQ7693007: PartNumber<Bq76930> = PartNumber::new(0x18, true);
+/// Address 0x08, without CRC.
+pub const BQ7694000: PartNumber<Bq76940> = PartNumber::new(0x08, false);
+/// Address 0x08, with CRC.
+pub const BQ7694001: PartNumber<Bq76940> = PartNumber::new(0x08, true);
+/// Address 0x08, without CRC.
+pub const BQ7694002: PartNumber<Bq76940> = PartNumber::new(0x08, false);
+/// Address 0x08, with CRC.
+pub const BQ7694003: PartNumber<Bq76940> = PartNumber::new(0x08, true);
+/// Address 0x18, without CRC.
+pub const BQ7694006: PartNumber<Bq76940> = PartNumber::new(0x18, false);

@@ -23,7 +23,8 @@ TI BQ76920 / BQ76930 / BQ76940 电池监控芯片的 `no_std` 驱动，依据
 
 ## 示例
 
-见[英文 README](README.md#example)。使用 async 时换成 `Bq769x0Async` 并加上 `.await`。
+见[英文 README](README.md#example)。使用 async 时启用 `async` feature，换成
+`Bq769x0Async` 并加上 `.await`。
 
 上电时芯片可能报告并非真实的故障，尤其是 BQ76930 和 BQ76940 的
 `DEVICE_NOT_READY`。`init` 只报告、不清除，建议按以下流程处理：
@@ -44,7 +45,11 @@ TI BQ76920 / BQ76930 / BQ76940 电池监控芯片的 `no_std` 驱动，依据
 
 ## Feature
 
+- `blocking`（默认启用）：阻塞驱动 `Bq769x0`。
+- `async`：async 驱动 `Bq769x0Async`。
 - `defmt`：为公开类型实现 `defmt::Format`。
+
+两种驱动可以同时启用。只需要 async 时，可以关闭默认 feature。
 
 最低支持的 Rust 版本为 1.85。
 

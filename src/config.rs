@@ -4,60 +4,70 @@ use crate::convert::Calibration;
 use crate::registers::*;
 use crate::units::{MicroOhms, MilliAmps, MilliVolts, div_nearest};
 
-macro_rules! setting {
-    ($(#[$meta:meta])* $name:ident { $($variant:ident = $code:literal, $doc:literal;)* }) => {
-        $(#[$meta])*
-        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-        pub enum $name {
-            $(#[doc = $doc] $variant = $code,)*
-        }
-    };
+/// How long a cell must be above the threshold before OV trips.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub enum OvervoltageDelay {
+    /// 1 second.
+    S1 = 0,
+    /// 2 seconds.
+    S2 = 1,
+    /// 4 seconds.
+    S4 = 2,
+    /// 8 seconds.
+    S8 = 3,
 }
 
-setting! {
-    /// How long a cell must be above the threshold before OV trips.
-    OvervoltageDelay {
-        S1 = 0, "1 second";
-        S2 = 1, "2 seconds";
-        S4 = 2, "4 seconds";
-        S8 = 3, "8 seconds";
-    }
+/// How long a cell must be below the threshold before UV trips. The steps
+/// differ from those of [`OvervoltageDelay`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub enum UndervoltageDelay {
+    /// 1 second.
+    S1 = 0,
+    /// 4 seconds.
+    S4 = 1,
+    /// 8 seconds.
+    S8 = 2,
+    /// 16 seconds.
+    S16 = 3,
 }
 
-setting! {
-    /// How long a cell must be below the threshold before UV trips. The steps
-    /// differ from those of [`OvervoltageDelay`].
-    UndervoltageDelay {
-        S1 = 0, "1 second";
-        S4 = 1, "4 seconds";
-        S8 = 2, "8 seconds";
-        S16 = 3, "16 seconds";
-    }
+/// How long the discharge current must be too high before OCD trips.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub enum OvercurrentDelay {
+    /// 8 milliseconds.
+    Ms8 = 0,
+    /// 20 milliseconds.
+    Ms20 = 1,
+    /// 40 milliseconds.
+    Ms40 = 2,
+    /// 80 milliseconds.
+    Ms80 = 3,
+    /// 160 milliseconds.
+    Ms160 = 4,
+    /// 320 milliseconds.
+    Ms320 = 5,
+    /// 640 milliseconds.
+    Ms640 = 6,
+    /// 1280 milliseconds.
+    Ms1280 = 7,
 }
 
-setting! {
-    /// How long the discharge current must be too high before OCD trips.
-    OvercurrentDelay {
-        Ms8 = 0, "8 milliseconds";
-        Ms20 = 1, "20 milliseconds";
-        Ms40 = 2, "40 milliseconds";
-        Ms80 = 3, "80 milliseconds";
-        Ms160 = 4, "160 milliseconds";
-        Ms320 = 5, "320 milliseconds";
-        Ms640 = 6, "640 milliseconds";
-        Ms1280 = 7, "1280 milliseconds";
-    }
-}
-
-setting! {
-    /// How long a short circuit must last before SCD trips.
-    ShortCircuitDelay {
-        Us70 = 0, "70 microseconds";
-        Us100 = 1, "100 microseconds";
-        Us200 = 2, "200 microseconds";
-        Us400 = 3, "400 microseconds. The datasheet recommends this only with 1 kΩ cell input resistors.";
-    }
+/// How long a short circuit must last before SCD trips.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub enum ShortCircuitDelay {
+    /// 70 microseconds.
+    Us70 = 0,
+    /// 100 microseconds.
+    Us100 = 1,
+    /// 200 microseconds.
+    Us200 = 2,
+    /// 400 microseconds. The datasheet recommends this only with 1 kΩ cell
+    /// input resistors.
+    Us400 = 3,
 }
 
 /// What the TS1 to TS3 inputs measure.

@@ -1,11 +1,11 @@
 //! A simulated BQ769x0 on an I2C bus, written from the datasheet and sharing
 //! no code with the driver.
 
+// Each test file is a crate of its own and uses a part of this.
+#![allow(dead_code)]
+
 use std::cell::{RefCell, RefMut};
-use std::future::Future;
-use std::pin::pin;
 use std::rc::Rc;
-use std::task::{Context, Poll, Waker};
 
 use bq769x0_driver::{Model, PartNumber};
 use embedded_hal::i2c::{ErrorKind, ErrorType, NoAcknowledgeSource, Operation};
@@ -16,10 +16,14 @@ pub struct Afe {
     pub registers: [u8; 0x60],
     /// Every register write that was accepted, in order.
     pub writes: Vec<(u8, u8)>,
+    /// The bytes sent and the number of bytes read in every transaction.
+    pub transfers: Vec<(Vec<u8>, usize)>,
     /// The number of transactions so far.
     pub transactions: usize,
     /// Do not acknowledge the transaction with this number.
     pub fail_at: Option<usize>,
+    /// Lose the configuration before the transaction with this number.
+    pub reset_at: Option<usize>,
     /// Flip this bit of the next frame that is read.
     pub flip_read_bit: Option<usize>,
     /// Ignore writes to this register.
@@ -45,8 +49,10 @@ impl Afe {
         Self {
             registers,
             writes: Vec::new(),
+            transfers: Vec::new(),
             transactions: 0,
             fail_at: None,
+            reset_at: None,
             flip_read_bit: None,
             stuck_register: None,
             ship_mode: false,
@@ -174,8 +180,18 @@ impl embedded_hal::i2c::I2c for Bus {
         operations: &mut [Operation<'_>],
     ) -> Result<(), ErrorKind> {
         let mut afe = self.afe();
+        match operations {
+            [Operation::Write(sent)] => afe.transfers.push((sent.to_vec(), 0)),
+            [Operation::Write(sent), Operation::Read(frame)] => {
+                afe.transfers.push((sent.to_vec(), frame.len()));
+            }
+            other => panic!("unexpected transaction {other:?}"),
+        }
         let transaction = afe.transactions;
         afe.transactions += 1;
+        if afe.reset_at == Some(transaction) {
+            afe.registers[0x04..=0x0B].fill(0);
+        }
         if address != afe.address || afe.ship_mode || afe.fail_at == Some(transaction) {
             return Err(NACK);
         }
@@ -190,6 +206,7 @@ impl embedded_hal::i2c::I2c for Bus {
     }
 }
 
+#[cfg(feature = "async")]
 impl embedded_hal_async::i2c::I2c for Bus {
     async fn transaction(
         &mut self,
@@ -201,8 +218,10 @@ impl embedded_hal_async::i2c::I2c for Bus {
 }
 
 /// Runs a future that never has to wait.
+#[cfg(feature = "async")]
 pub fn block_on<T>(future: impl Future<Output = T>) -> T {
-    match pin!(future).poll(&mut Context::from_waker(Waker::noop())) {
+    use std::task::{Context, Poll, Waker};
+    match std::pin::pin!(future).poll(&mut Context::from_waker(Waker::noop())) {
         Poll::Ready(value) => value,
         Poll::Pending => panic!("the simulated bus never waits"),
     }

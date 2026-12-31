@@ -83,7 +83,7 @@ fn run<I: I2c>(i2c: I, delay: &mut impl DelayNs) -> Result<(), Error<I::Error>> 
 }
 ```
 
-For async, use `Bq769x0Async` and add `.await`.
+For async, enable the `async` feature, use `Bq769x0Async` and add `.await`.
 
 ## Waking the device
 
@@ -95,7 +95,12 @@ wait 10 ms before calling `init`. The driver does not do this for you, because
 
 ## Features
 
+- `blocking` (default): the blocking driver, `Bq769x0`.
+- `async`: the async driver, `Bq769x0Async`.
 - `defmt`: implements `defmt::Format` for the public types.
+
+You can enable both drivers. If you only need the async one, turn off the
+default features.
 
 The minimum supported Rust version is 1.85.
 
